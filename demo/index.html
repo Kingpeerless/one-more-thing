@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One More Thing · Revision studio</title>
+<style>
+*{box-sizing:border-box}body{max-width:1300px;margin:auto;padding:0 4vw 30px;background:#141415;color:#faf7f0;font:16px/1.45 Arial,sans-serif}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{height:72px;border-bottom:1px solid #383839;letter-spacing:-1px;font-size:21px}em{color:#ff8962;font-style:normal}small,summary{font:12px monospace;letter-spacing:1px;color:#ccc}h1{font-size:clamp(35px,4.6vw,68px);line-height:1;letter-spacing:-.064em;margin:.55em 0 .2em}p{color:#bbb;margin:0 0 18px}main{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}section,details{border-radius:17px;background:#202022;border:1px solid #373739;padding:18px;min-width:0}video{width:100%;height:clamp(270px,40vh,490px);background:#0b0b0c;border-radius:9px;margin:12px 0;display:block}audio{display:block;width:100%;height:38px;margin:12px 0;color-scheme:dark}button,a{font:600 14px Arial;color:#eee;padding:10px 13px;border-radius:8px;cursor:pointer;background:#333335;border:0;text-decoration:none}button[aria-pressed=true]{background:#fdf8f0;color:#202022}button:hover,a:hover{outline:1px solid #ff9866}#compare{background:#ff895e;color:#21150f;width:100%;padding:14px}aside{padding:12px;background:#312820;color:#ffd2ae;border-radius:8px;font-size:14px;margin:12px 0}ul{padding:0;list-style:none;margin:10px 0}li{padding:7px 0;border-bottom:1px solid #39393a;font-size:14px}li:before{content:'✓  ';color:#91d8bd}blockquote{margin:12px 0;font-size:17px;letter-spacing:-.3px}details{margin:16px 0}summary{cursor:pointer;color:#ffb492;font-size:14px}textarea{display:block;width:100%;padding:14px;margin:12px 0;border:1px solid #555;background:#151516;border-radius:9px;color:white;font:16px/1.5 Arial}footer{color:#aaa;font-size:13px}#result{white-space:pre-line;margin:12px 0 0;color:#e1ded8}button:focus-visible{outline:2px solid white}@media(max-width:820px){main{grid-template-columns:1fr}header{font-size:17px}small{font-size:10px}section{padding:12px}}
+</style>
+<header><strong><em>✳</em> One More Thing</strong><small>INTERACTIVE DEMO</small></header>
+<h1>“Just one small change<em>…</em>”</h1>
+<p>Hear the client’s voice note. Compare the rough cut with the approved revision.</p>
+<main><section><div class=bar><div><button id=original aria-pressed=true>Original</button> <button id=revision aria-pressed=false>Revision</button></div><small>SUN DROP / 01</small></div>
+<video id=clip poster=still.jpg src=sample.mp4 controls muted playsinline></video>
+<div class=bar><small id=info aria-live=polite>960 × 540 · 9 s · Audio available</small><a id=download href=sample.mp4 download>Get MP4 ↓</a></div></section>
+<section><small>01 / CLIENT NOTE · SYNTHETIC VOICE</small>
+<audio controls src=note.wav></audio>
+<blockquote>“Hey Stephen. Cut the first two seconds. Make it vertical for Reels. And one more thing. Mute the audio. Make it pop.”</blockquote>
+<small>02 / APPROVED EDITS</small>
+<ul><li>Remove the 2-second opening slate</li><li>Crop to 9:16 around the centre</li><li>Remove the audio track</li></ul>
+<aside>“Make it pop” needs clarification. Brighter exposure or richer colours? The original colour stays until you decide.</aside>
+<button id=compare>Play the revision →</button></section></main>
+<details open><summary>Try the feedback planner</summary><textarea id=brief rows=2 aria-label="Client feedback" maxlength=600>The intro is dragging. The colours look dull. Can you make it suitable for TikTok and add captions?</textarea>
+<button id=suggest>Suggest edits</button>
+<p id=result aria-live=polite></p></details>
+<footer>The private editor runs on Fly.io Sprites with the Deepgram connector and FFmpeg. This demo uses saved renders, a prepared transcript and measured sample data. The planner runs in your browser. It never uploads your text or changes the videos.</footer>
+<script src=plan.js></script>
+<script>
+const el=id=>document.getElementById(id),v=el('clip')
+function play(rev){
+ el('original').setAttribute('aria-pressed',String(!rev));el('revision').setAttribute('aria-pressed',String(rev))
+ el('info').textContent=rev?'540 × 960 · 7 s · No audio track':'960 × 540 · 9 s · Audio available'
+ el('compare').textContent=rev?'Replay the original →':'Play the revision →'
+ v.removeAttribute('poster');v.src=el('download').href=rev?'revision.mp4':'sample.mp4'
+ v.play().catch(()=>{})
+}
+el('compare').onclick=()=>play(el('revision').getAttribute('aria-pressed')!=='true')
+el('original').onclick=()=>play(false);el('revision').onclick=()=>play(true)
+el('brief').oninput=()=>el('result').textContent=''
+el('suggest').onclick=()=>{
+ const raw=el('brief').value.trim(), {edits}=plan(raw)
+ const lines=Object.entries(edits).map(([k,x])=>({start:'Trim start',end:'Trim end',shape:'Frame',look:'Colour',sound:'Audio'})[k]+' · '+x+(['start','end'].includes(k)?' seconds':''))
+ for(const t of advise(raw,{"seconds":9,"width":960,"height":540,"audio":true,"cut":2,"quiet":0,"luma":121}))lines.push(t.title+' — '+t.why)
+ el('result').textContent=lines.join('\n\n')||'Describe the changes you want to try.'
+}
+</script></html>

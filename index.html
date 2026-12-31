@@ -1,0 +1,197 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>One More Thing · Revision studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101113;color:#f5f5f6;font:14px Arial,sans-serif;--line:#343539;--accent:#ff8262}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:56px;padding:0 22px;border-bottom:1px solid var(--line)}strong{font-size:19px;letter-spacing:-.8px}i{color:var(--accent);font:900 25px Arial;vertical-align:middle;margin-right:7px}small,.time{font:12px monospace;color:#b9bbc4}h2{font-size:15px;margin:0;letter-spacing:-.3px}b{color:var(--accent);font:12px monospace;margin-right:8px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(368px,32%);gap:14px;padding:14px 18px;height:calc(100dvh - 56px);min-height:540px;max-width:1800px;margin:auto}
+section,aside{background:#1a1b1e;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+section{padding:14px;gap:12px}aside{padding:0 16px}article{overflow:auto;flex:1;padding:14px 2px 5px;scrollbar-width:thin}
+button,.btn,a{background:#2b2c31;border:1px solid #414248;padding:8px 12px;color:#eee;border-radius:7px;font:600 13px Arial;cursor:pointer;text-decoration:none}button:hover,.btn:hover{border-color:#999}button:disabled{opacity:.45;cursor:default}.tabs{display:flex;gap:2px;background:#111215;border-radius:9px;padding:3px}.tabs button{background:none;border:0}.tabs .active{background:#38393e}
+video{width:100%;height:0;flex:1;min-height:155px;background:#09090b;border-radius:8px}#nameplate{max-width:45%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#track{position:relative;border-radius:6px;overflow:hidden;background:repeating-linear-gradient(90deg,#35363b 0 1px,#25262b 1px 8%);height:54px;cursor:pointer}
+canvas{width:100%;height:100%}#keep{position:absolute;top:0;bottom:0;box-shadow:0 0 0 2000px #111219ce;inset-inline:0;border:2px solid var(--accent);border-inline-width:6px;border-radius:5px}#head{position:absolute;top:0;bottom:0;left:0;border-right:2px solid white}#track>*{pointer-events:none}
+audio{width:100%;height:34px;color-scheme:dark;margin:10px 0}
+textarea,input,select{font:14px/1.4 Arial;background:#111215;color:#eee;display:block;width:100%;border:1px solid #38393f;border-radius:7px;padding:7px;color-scheme:dark}textarea{resize:vertical;margin-top:6px;padding:10px}label{font-size:12px;color:#bcbec5}input,select{margin-top:4px}input:focus,textarea:focus,select:focus{outline:1px solid var(--accent)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin-top:10px}p{color:#c2c4cb;font-size:12px;line-height:1.35;margin:7px 0 10px;overflow-wrap:anywhere}p:empty,[hidden]{display:none!important}#review{background:#382b20;color:#ffd3a7;padding:9px;border-radius:6px}#receipt{color:#8de2bb;margin:0}footer{padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}#render,a{background:var(--accent);border:none;color:#201411;flex:1;text-align:center;padding:12px}a{background:#a6e7ce}#status{width:100%;margin:0}.hint{font-size:11px;color:#acafb8;margin:1px 0 9px}.label{font:11px monospace;letter-spacing:1px;text-transform:uppercase;color:#c2c3c8}
+@media(max-height:700px){header{height:46px}main{height:calc(100dvh - 46px);padding:8px}textarea{height:72px}article{padding-top:9px}audio{margin:5px 0}footer{padding:7px 0}.grid{gap:6px}#review{margin:6px 0;padding:6px}}
+@media(max-width:840px){main{display:flex;flex-direction:column;height:auto;padding:8px}video{height:40vh;flex:auto}article{overflow:visible}header{padding:0 12px}.row{flex-wrap:wrap;gap:6px}header small{display:none}strong{font-size:16px}aside{padding:0 12px}}
+#choice{display:flex;gap:10px;align-items:center;margin-top:8px}#question{flex:1}#look{width:48%;margin:0}#choice.ask{color:#ffbc91}#choice.ask select{border-color:#bd784d}
+@media(max-height:700px){article{padding-top:5px}audio{height:30px}textarea{height:65px}.hint{margin-bottom:2px}input,select{padding:5px}}
+dialog{background:#1b1c21;color:white;border:1px solid #444;border-radius:16px;width:min(95%,560px);padding:20px}dialog::backdrop{background:#000b}#lines{max-height:40vh;overflow:auto;margin:12px 0}#lines label{display:grid;grid-template-columns:110px auto;align-items:center;margin-bottom:6px}#lines input{margin:0}#generate{background:var(--accent);color:#18140f}#cc{white-space:nowrap}#error{color:#ffbb99}
+#think{padding:5px 9px;color:#ffaf91}#ideas label{display:flex;align-items:center;gap:9px;color:white;font-size:14px}#ideas input{width:auto;margin:0;accent-color:var(--accent)}#ideas p{margin-bottom:15px}#ideas{max-height:52vh;overflow:auto}#use{background:var(--accent);color:#181818}#feedback{margin-bottom:4px}
+</style>
+<header><strong><i>✳</i>One More Thing</strong><small>REVISION STUDIO</small><button id=reset>↺ Load example</button></header>
+<main><section><div class=row><div class=tabs><button class=active id=orig>Original</button><button id=rev disabled>Revision</button></div><label class=btn>＋ Choose video<input hidden id=pick type=file accept="video/mp4,video/webm"></label></div>
+<video id=player controls playsinline muted></video>
+<div class=row><h2 id=nameplate>Sun Drop / 01</h2><small id=meta></small><small id=duration></small></div>
+<div id=track title="Click to seek"><canvas id=strip></canvas><div id=keep></div><div id=head></div></div>
+<div class=row><small id=time>00:00</small><small id=legend>Highlighted footage will be kept</small></div>
+<p id=receipt role=status></p></section>
+<aside><article><div class=row><h2><b>01</b>Client feedback</h2><label class=btn>＋ Voice note<input hidden type=file id=voice accept="audio/*"></label></div>
+<audio controls id=audio src=note.wav></audio>
+<div class=row><span class=label id=source>Example transcript</span><button id=listen>Transcribe</button></div>
+<p class=hint>Transcribing sends audio to Deepgram using your credits.</p>
+<textarea id=brief rows=3 aria-label="Feedback"></textarea><p id=feedback role=status></p>
+<div class=row><h2><b>02</b>Review edits</h2><button id=think>✳ Suggest edits</button></div><div class=grid>
+<label>Trim start (sec)<input id=start type=number min=0 step=.1></label><label>Trim end (sec)<input id=end type=number min=0 step=.1></label>
+<label>Frame<select id=shape><option value=keep>Original</option><option value=vertical>9:16 · Centre crop</option><option value=square>1:1 · Centre crop</option><option value=wide>16:9 · Centre crop</option></select></label>
+<label>Audio<select id=sound><option value=keep>Original</option><option value=mute>Mute</option><option value=soft>75% volume</option><option value=half>Half volume</option></select></label></div>
+<label id=choice><span id=question>Colour</span><select id=look><option value=keep>Keep original colour</option><option value=bright>Brighten</option><option value=vivid>Richer colours</option><option value=contrast>More contrast</option></select></label>
+<p id=review></p></article><footer><p id=status role=status></p><button id=cc>CC · Subtitles</button><button id=render>Approve & render MP4 →</button><a id=save hidden download=revision.mp4>Download MP4 ↓</a></footer></aside></main>
+<dialog id=panel><div class=row><h2>Subtitles</h2><button id=closeCC>Done</button></div>
+<p>Generate sends the trimmed video’s audio to Deepgram using your credits, even if the export is muted. Times start at the new beginning. Changing trims clears these captions.</p>
+<button id=generate>Generate subtitles</button> <button id=dropCC hidden>Remove</button><p id=error role=status></p>
+<div id=lines></div><div class=row><label><input type=checkbox id=burn style="width:auto;display:inline"> Burn into video</label><button id=srt disabled>Save SRT ↓</button></div></dialog>
+<dialog id=coach><div class=row><h2>Suggested edits</h2><button id=cancel>Cancel</button></div><p id=evidence></p><div id=ideas></div><button id=use disabled>Apply selected edits</button></dialog>
+<script src=plan.js></script><script>
+const $=id=>document.getElementById(id),keys=['start','end','shape','sound','look']
+let original='sample.mp4',revision,version=0
+function show(r){$('player').src=r?revision:original;$('orig').classList.toggle('active',!r);$('rev').classList.toggle('active',r)}
+function clearResult(){version++;if(revision){URL.revokeObjectURL(revision);revision=null;show(false)}$('rev').disabled=true;$('save').hidden=true;$('receipt').textContent=$('status').textContent=''}
+function update(){clearResult();const {edits,notes,pop}=plan($('brief').value)
+for(const k of keys)$(k).value=edits[k]??(['start','end'].includes(k)?0:'keep')
+$('question').textContent=pop?'“Make it pop” — how?':'Colour'
+$('choice').className=pop?'ask':''
+$('review').textContent=notes.length?'Needs your input · Skipped — '+notes.join(' / '):''
+$('feedback').textContent=Object.keys(edits).length+' proposed edits · Review before export.'}
+$('brief').oninput=()=>{$('source').textContent='Edited transcript';update()}
+keys.forEach(k=>$(k).onchange=clearResult)
+$('player').onloadedmetadata=()=>{const p=$('player');$('meta').textContent=p.videoWidth+' × '+p.videoHeight+' • '+p.duration.toFixed(1)+'s'}
+$('orig').onclick=()=>show(false);$('rev').onclick=()=>show(true)
+$('reset').onclick=()=>location.reload()
+$('pick').onchange=()=>{const f=$('pick').files[0];if(!f)return;clearResult();original=URL.createObjectURL(f);$('nameplate').textContent=f.name;show(false);$('brief').value='';$('source').textContent='Add feedback';update()}
+$('voice').onchange=()=>{const f=$('voice').files[0];if(f){$('audio').src=URL.createObjectURL(f);$('brief').value='';$('source').textContent='Awaiting transcript';update()}}
+async function send(path,body){const r=await fetch(path,{method:'POST',headers:{'X-OMT':'1'},body});if(!r.ok)throw Error(await r.text());return r}
+$('listen').onclick=async()=>{const v=version;$('listen').disabled=true;try{const t=await(await send('/listen',$('voice').files[0]||await(await fetch('note.wav')).blob())).text();if(v===version){$('brief').value=t;$('source').textContent='Deepgram';update()}}catch(e){$('feedback').textContent=e.message}finally{$('listen').disabled=false}}
+$('render').onclick=async()=>{clearResult();const v=version;$('render').disabled=true;$('status').textContent='Rendering and checking the output…'
+try{const q=new URLSearchParams(keys.map(k=>[k,$(k).value]))
+syncCC()
+const prefix=new Blob([JSON.stringify($('burn').checked?validCC():[])])
+q.set('prefix',prefix.size)
+const r=await send('/render?'+q,new Blob([prefix,await sourceVideo()])),blob=await r.blob()
+if(v!==version)return
+revision=URL.createObjectURL(blob);$('save').href=revision;$('save').hidden=$('rev').disabled=false;show(true)
+const {before:b,after:a}=JSON.parse(r.headers.get('X-Receipt'))
+$('receipt').textContent='✓ Output checked · '+b.seconds.toFixed(1)+' → '+a.seconds.toFixed(1)+'s · '+a.width+' × '+a.height+' · '+(a.audio?'Audio present':'No audio track')
+$('status').textContent='Revision ready. Compare both versions before delivery.';$('player').play().catch(()=>{})
+}catch(e){$('status').textContent=e.message}finally{$('render').disabled=false}}
+$('brief').value='Hey Stephen. Cut the first two seconds. Make it vertical for reels. And one more thing. Mute the audio. Make it pop.'
+show(false);update()
+
+</script><script>
+const player=$('player')
+function clock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+(n%60).toFixed(1).padStart(4,'0')}
+function sync(){
+ const d=player.duration
+ if(!isFinite(d)||!d)return
+ const edited=$('rev').classList.contains('active')
+ const l=edited?0:Math.max(0,+$('start').value),r=edited?0:Math.max(0,+$('end').value)
+ const invalid=l+r>d-.5
+ $('keep').style.left=Math.min(100,l/d*100)+'%'
+ $('keep').style.right=Math.min(100,r/d*100)+'%'
+ $('duration').textContent=invalid?'Trim too long':edited?'Rendered':'Output '+clock(d-l-r)
+ $('legend').textContent=edited?'Rendered revision':invalid?'Keep at least 0.5s':'Highlighted footage will be kept'
+ $('time').textContent=clock(player.currentTime)+' / '+clock(d)
+ $('head').style.left=100*player.currentTime/d+'%'
+}
+let gen=0
+player.addEventListener('loadedmetadata',()=>{
+ sync()
+ const ticket=++gen,v=document.createElement('video'),c=$('strip'),ctx=c.getContext('2d')
+ c.width=1200;c.height=90;v.muted=true;v.src=player.src
+ let i=0
+ const seek=()=>{v.currentTime=(i+.5)*v.duration/14}
+ v.onloadedmetadata=seek
+ v.onseeked=()=>{
+ if(ticket!==gen)return
+ const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)
+ ctx.drawImage(v,(w-s)/2,(h-s)/2,s,s,i*1200/14,0,87,90)
+ if(++i<14)seek()
+ }
+})
+player.addEventListener('timeupdate',sync)
+$('track').onclick=e=>{if(isFinite(player.duration))player.currentTime=e.offsetX/$('track').clientWidth*player.duration}
+document.addEventListener('input',sync)
+document.addEventListener('change',sync)
+new MutationObserver(sync).observe($('feedback'),{childList:true})
+$('pick').parentElement.title='MP4 or WebM · up to 60 MB and 90 seconds'
+
+let cues=[],signature='',generation=0
+function sourceVideo(){return $('pick').files[0]||fetch(original).then(r=>r.blob())}
+function keyCC(){return JSON.stringify([original,+$('start').value,+$('end').value])}
+function validCC(){return cues.filter(c=>c.t.trim())}
+function labelCC(){
+ const n=validCC().length
+ $('srt').disabled=!n;$('burn').disabled=!n;$('dropCC').hidden=!cues.length
+ $('cc').textContent=n&&$('burn').checked?'CC · '+n+' lines':'CC · Subtitles'
+}
+function resetCC(){generation++;signature='';cues=[];$('burn').checked=false;$('lines').replaceChildren();$('error').textContent='';labelCC()}
+function syncCC(){if(signature&&signature!==keyCC())resetCC()}
+for(const event of ['input','change'])document.addEventListener(event,syncCC)
+new MutationObserver(syncCC).observe($('feedback'),{childList:true})
+$('cc').onclick=()=>{syncCC();$('panel').showModal()}
+$('closeCC').onclick=()=>$('panel').close()
+$('dropCC').onclick=()=>{clearResult();resetCC()}
+$('burn').onchange=()=>{clearResult();labelCC()}
+$('generate').onclick=async()=>{
+ if(cues.length&&!confirm('Replace the current captions using Deepgram credits?'))return
+ const sig=keyCC(),id=++generation
+ $('generate').disabled=true;$('error').textContent='Listening to the selected footage…'
+ try{
+ const r=await send('/captions?'+new URLSearchParams({start:$('start').value,end:$('end').value}),await sourceVideo())
+ const data=await r.json()
+ if(id!==generation||sig!==keyCC())throw Error('Selection changed. Please generate again.')
+ clearResult();signature=sig;cues=data;$('lines').replaceChildren()
+ for(const c of cues){
+ const label=document.createElement('label'),input=document.createElement('input')
+ label.textContent=c.a.toFixed(1)+'–'+c.b.toFixed(1)+' s'
+ input.value=c.t;input.maxLength=80;input.oninput=()=>{c.t=input.value;clearResult();labelCC()}
+ label.append(input);$('lines').append(label)
+ }
+ $('burn').checked=true;labelCC();$('error').textContent='Check the wording. Clear a line to omit it.'
+ }catch(e){$('error').textContent=e.message}finally{$('generate').disabled=false}
+}
+$('srt').onclick=()=>{
+ const stamp=n=>new Date(Math.round(n*1000)).toISOString().slice(11,23).replace('.',',')
+ const s=validCC().map((c,i)=>(i+1)+'\n'+stamp(c.a)+' --> '+stamp(c.b)+'\n'+c.t.trim()+'\n\n').join('')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'}));a.download='revision.srt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+labelCC()
+
+let turn=0,chosen=[]
+$('cancel').onclick=()=>$('coach').close()
+$('coach').onclose=()=>turn++
+$('think').onclick=async()=>{
+ const job=++turn,stamp=version
+ $('ideas').replaceChildren();chosen=[];$('use').disabled=true
+ $('evidence').textContent='Checking the first ten seconds for scene changes, brightness and opening silence…'
+ $('coach').showModal()
+ try{
+ const m=await(await send('/analyse',await sourceVideo())).json()
+ if(job!==turn)return
+ if(stamp!==version)throw Error('Your settings changed. Please analyse again.')
+ const tips=advise($('brief').value,m)
+ $('evidence').textContent=Math.min(10,m.seconds)+'s analysed · '+m.width+' × '+m.height+' · '+(m.audio?'Audio present':'No audio')+'. '+(tips.length?'Choose suggestions to add to your settings.':'No additional suggestions. Review the existing settings.')
+ for(const t of tips){
+ const label=document.createElement('label'),p=document.createElement('p')
+ if(t.key){
+ const box=document.createElement('input');box.type='checkbox'
+ box.onchange=()=>{chosen=chosen.filter(x=>x!==t);if(box.checked)chosen.push(t);$('use').disabled=!chosen.length}
+ label.append(box)
+ }
+ label.append(t.title);p.textContent=t.why;$('ideas').append(label,p)
+ }
+ $('use').onclick=()=>{
+ if(stamp!==version){$('evidence').textContent='Settings changed. Close and analyse again.';return}
+ const start=chosen.find(x=>x.key==='start')?.value??+$('start').value
+ if(m.seconds-start-Number($('end').value)<.5){$('evidence').textContent='Trim would leave less than half a second. Reduce it first.';return}
+ const edits=chosen.filter(t=>t.key!=='cc')
+ if(edits.length){
+ clearResult()
+ for(const t of edits)$(t.key).value=t.value
+ syncCC();sync()
+ $('feedback').textContent='Applied '+edits.map(t=>t.title).join(' · ')+'. Review before export.'
+ $('review').textContent='Check all remaining requests against the transcript.'
+ }
+ $('coach').close()
+ if(chosen.some(t=>t.key==='cc'))$('cc').click()
+ }
+ }catch(e){if(job===turn)$('evidence').textContent=e.message}
+}
+</script></html>

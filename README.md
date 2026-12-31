@@ -1,2 +1,43 @@
-# one-more-thing
-A personal video revision agent that turns client voice notes into reviewable edits on Fly.io Sprites with Deepgram.
+# One More Thing
+
+A personal video revision agent for freelance editors. Give it a rough cut and a client voice note. It proposes specific changes, flags uncertain requests, and exports a new MP4 only after you approve the settings.
+
+**[Try the public demo](https://one-more-thing-studio.placidbluebell1024.chatgpt.site)** · Fly.io Hack-mas 2026
+
+## Try a revision
+
+Play the sample note. The client wants the first two seconds removed, a vertical crop and no sound. “Make it pop” stays open for clarification. The original is 9 seconds at 960 × 540. The verified export is 7 seconds at 540 × 960 with no audio track.
+
+The public demo compares saved renders and runs the planner locally against measured sample data. It does not expose the private editor or consume transcription credits.
+
+## Run locally
+
+Use Node 22+, Bash, curl, sha256sum, FFmpeg with libx264 and libass, and FFprobe. No npm packages are required.
+
+```sh
+bash sample.sh
+node test.cjs
+node server.mjs
+```
+
+Open http://127.0.0.1:8080 and try the prepared transcript or your own text. The sample script retrieves only the two public media fixtures and checks their hashes. Local text editing, analysis and export work without API credentials.
+
+## Run on a private Fly Sprite
+
+1. Create a Sprite and grant it access to exactly one Deepgram connector in the Fly dashboard. Enter your Deepgram credential only in Fly. Verify the grant inside the Sprite with `sprite-env connectors find deepgram`.
+2. Clone this repository inside the Sprite. Install the same dependencies and run `bash sample.sh` and `node test.cjs`.
+3. Run `node serve.mjs` inside the Sprite. This discovers the gateway address, enables prerecorded transcription, then starts the editor. Keep the process running or register the command as a private managed service.
+4. On your laptop use `fly sprites proxy -s YOUR_SPRITE 8081:8080` and open http://127.0.0.1:8081. Choose Transcribe for feedback or CC for the original clip's speech. Both use Deepgram credits.
+
+## How it works
+
+- The browser maps direct instructions to constrained controls. A small example-based classifier suggests edits for less literal requests. It uses weighted word similarity and can misinterpret uncommon phrases.
+- The Sprite analyses up to ten seconds for scene changes, average brightness and opening silence. Check proposed cuts for dialogue and centre crops for lost details.
+- FFmpeg extracts retained audio for captions. Review words, save an SRT file or burn subtitles into the video even on a muted export.
+- The server checks output duration, requested dimensions and audio track presence with FFprobe. It deletes temporary processing files after requests. Visual quality and caption accuracy need human review.
+
+## Limits
+
+Private single-user prototype for trusted files. Keep the backend private. It has no public authentication or billing controls. Video inputs are MP4 or WebM up to 60 MB, 90 seconds and 9 megapixels. Voice notes are limited to 15 MB. The Sun Drop sample is original motion graphics with a synthetic voice note.
+
+To serve the static demo locally after running the sample script, use `python3 -m http.server 8090 --bind 127.0.0.1 --directory demo`.
