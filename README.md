@@ -41,3 +41,11 @@ Open http://127.0.0.1:8080 and try the prepared transcript or your own text. The
 Private single-user prototype for trusted files. Keep the backend private. It has no public authentication or billing controls. Video inputs are MP4 or WebM up to 60 MB, 90 seconds and 9 megapixels. Voice notes are limited to 15 MB. The Sun Drop sample is original motion graphics with a synthetic voice note.
 
 To serve the static demo locally after running the sample script, use `python3 -m http.server 8090 --bind 127.0.0.1 --directory demo`.
+
+## Visual search and microphone input
+
+Run `bash setup-vision.sh` in the project directory with uv installed (or Python with pip). This installs an isolated Python 3.12 environment and downloads about 149 MiB of [quantized CLIP weights and tokenizer](https://huggingface.co/Xenova/clip-vit-base-patch32) from Hugging Face plus runtime dependencies. Checksums are in models.sha256. The Sprite uses CPU time and storage. No new inference account is required.
+
+Choose Find a scene. Search for “orange slice” or leave the search empty for a scene overview. The model compares text with centre crops of up to 18 evenly sampled frames. It groups similar neighbours and ranks groups by relative similarity. A nearest match is not proof that an object appears. Review the frame, seek if needed, and choose Start here or End here. Keep at least half a second. Changing trim points clears existing subtitles.
+
+For automatic suggestions, clear the instructions and choose Suggest edits. This analyses the first ten seconds with FFmpeg. On localhost or HTTPS, Voice note also supports browser recording for up to 60 seconds. Only Transcribe sends recorded speech to Deepgram.

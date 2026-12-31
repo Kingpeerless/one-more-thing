@@ -15,6 +15,7 @@ textarea,input,select{font:14px/1.4 Arial;background:#111215;color:#eee;display:
 @media(max-height:700px){article{padding-top:5px}audio{height:30px}textarea{height:65px}.hint{margin-bottom:2px}input,select{padding:5px}}
 dialog{background:#1b1c21;color:white;border:1px solid #444;border-radius:16px;width:min(95%,560px);padding:20px}dialog::backdrop{background:#000b}#lines{max-height:40vh;overflow:auto;margin:12px 0}#lines label{display:grid;grid-template-columns:110px auto;align-items:center;margin-bottom:6px}#lines input{margin:0}#generate{background:var(--accent);color:#18140f}#cc{white-space:nowrap}#error{color:#ffbb99}
 #think{padding:5px 9px;color:#ffaf91}#ideas label{display:flex;align-items:center;gap:9px;color:white;font-size:14px}#ideas input{width:auto;margin:0;accent-color:var(--accent)}#ideas p{margin-bottom:15px}#ideas{max-height:52vh;overflow:auto}#use{background:var(--accent);color:#181818}#feedback{margin-bottom:4px}
+#voiceBox{margin:7px 0}summary{cursor:pointer;color:#ffab8e;font-size:13px;padding:4px 0}#voiceBox[open] summary{margin-bottom:8px}#erase,#openFind{padding:5px 10px;font-size:12px}#searchForm{display:flex;gap:6px}#searchForm button{background:var(--accent);color:black;white-space:nowrap}#results{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:51vh;overflow:auto}#results img{width:100%;height:145px;object-fit:contain;background:#101113}#results button{width:100%;text-align:left}#results span{display:block;color:#ffab8e;margin:5px 0}#marks{display:flex;gap:5px}#marks button{padding:5px 10px}#mic.live{background:#a73126}
 </style>
 <header><strong><i>✳</i>One More Thing</strong><small>REVISION STUDIO</small><button id=reset>↺ Load example</button></header>
 <main><section><div class=row><div class=tabs><button class=active id=orig>Original</button><button id=rev disabled>Revision</button></div><label class=btn>＋ Choose video<input hidden id=pick type=file accept="video/mp4,video/webm"></label></div>
@@ -22,18 +23,24 @@ dialog{background:#1b1c21;color:white;border:1px solid #444;border-radius:16px;w
 <div class=row><h2 id=nameplate>Sun Drop / 01</h2><small id=meta></small><small id=duration></small></div>
 <div id=track title="Click to seek"><canvas id=strip></canvas><div id=keep></div><div id=head></div></div>
 <div class=row><small id=time>00:00</small><small id=legend>Highlighted footage will be kept</small></div>
-<p id=receipt role=status></p></section>
-<aside><article><div class=row><h2><b>01</b>Client feedback</h2><label class=btn>＋ Voice note<input hidden type=file id=voice accept="audio/*"></label></div>
-<audio controls id=audio src=note.wav></audio>
-<div class=row><span class=label id=source>Example transcript</span><button id=listen>Transcribe</button></div>
-<p class=hint>Transcribing sends audio to Deepgram using your credits.</p>
-<textarea id=brief rows=3 aria-label="Feedback"></textarea><p id=feedback role=status></p>
+<div class=row><span id=markTime class=label>Seek to set trim points</span><div id=marks><button id=setIn>Start here</button><button id=setOut>End here</button></div></div><p id=receipt role=status></p></section>
+<aside><article><div class=row><h2><b>01</b>Edit instructions</h2><button id=openFind>⌕ Find a scene</button></div>
+<p class=hint style="margin:7px 0">Type or paste feedback. Leave blank for automatic suggestions.</p>
+<textarea id=brief rows=3 placeholder="Trim the first two seconds and make it vertical." aria-label="Feedback"></textarea><div class=row style="margin-top:6px"><span class=label id=source>Example text</span><button id=erase>Clear</button></div>
+<details id=voiceBox><summary>Voice note · upload or record</summary>
+<div class=row><label class=btn>Upload audio<input hidden type=file id=voice accept="audio/*"></label><button id=mic>Record</button><button id=listen>Transcribe</button></div>
+<audio controls id=audio src=note.wav></audio><p class=hint>Transcribe sends this audio through Deepgram using your credits.</p></details>
+<p id=feedback role=status></p>
 <div class=row><h2><b>02</b>Review edits</h2><button id=think>✳ Suggest edits</button></div><div class=grid>
-<label>Trim start (sec)<input id=start type=number min=0 step=.1></label><label>Trim end (sec)<input id=end type=number min=0 step=.1></label>
+<label>Trim start (sec)<input id=start type=number min=0 step=.01></label><label>Trim end (sec)<input id=end type=number min=0 step=.01></label>
 <label>Frame<select id=shape><option value=keep>Original</option><option value=vertical>9:16 · Centre crop</option><option value=square>1:1 · Centre crop</option><option value=wide>16:9 · Centre crop</option></select></label>
 <label>Audio<select id=sound><option value=keep>Original</option><option value=mute>Mute</option><option value=soft>75% volume</option><option value=half>Half volume</option></select></label></div>
 <label id=choice><span id=question>Colour</span><select id=look><option value=keep>Keep original colour</option><option value=bright>Brighten</option><option value=vivid>Richer colours</option><option value=contrast>More contrast</option></select></label>
 <p id=review></p></article><footer><p id=status role=status></p><button id=cc>CC · Subtitles</button><button id=render>Approve & render MP4 →</button><a id=save hidden download=revision.mp4>Download MP4 ↓</a></footer></aside></main>
+<dialog id=findPanel><div class=row><h2>Find a scene</h2><button id=leave>Close</button></div>
+<p>Describe a visual detail or leave blank for a scene overview. CLIP compares centre crops on the Sprite. No external AI call.</p>
+<form id=searchForm><input id=query maxlength=140 placeholder="Try orange slice or a title card" aria-label="Visual description"><button id=findButton>Search footage</button></form>
+<p id=found role=status></p><div id=results></div></dialog>
 <dialog id=panel><div class=row><h2>Subtitles</h2><button id=closeCC>Done</button></div>
 <p>Generate sends the trimmed video’s audio to Deepgram using your credits, even if the export is muted. Times start at the new beginning. Changing trims clears these captions.</p>
 <button id=generate>Generate subtitles</button> <button id=dropCC hidden>Remove</button><p id=error role=status></p>
@@ -41,6 +48,7 @@ dialog{background:#1b1c21;color:white;border:1px solid #444;border-radius:16px;w
 <dialog id=coach><div class=row><h2>Suggested edits</h2><button id=cancel>Cancel</button></div><p id=evidence></p><div id=ideas></div><button id=use disabled>Apply selected edits</button></dialog>
 <script src=plan.js></script><script>
 const $=id=>document.getElementById(id),keys=['start','end','shape','sound','look']
+let recorded=null,recorder=null
 let original='sample.mp4',revision,version=0
 function show(r){$('player').src=r?revision:original;$('orig').classList.toggle('active',!r);$('rev').classList.toggle('active',r)}
 function clearResult(){version++;if(revision){URL.revokeObjectURL(revision);revision=null;show(false)}$('rev').disabled=true;$('save').hidden=true;$('receipt').textContent=$('status').textContent=''}
@@ -56,9 +64,9 @@ $('player').onloadedmetadata=()=>{const p=$('player');$('meta').textContent=p.vi
 $('orig').onclick=()=>show(false);$('rev').onclick=()=>show(true)
 $('reset').onclick=()=>location.reload()
 $('pick').onchange=()=>{const f=$('pick').files[0];if(!f)return;clearResult();original=URL.createObjectURL(f);$('nameplate').textContent=f.name;show(false);$('brief').value='';$('source').textContent='Add feedback';update()}
-$('voice').onchange=()=>{const f=$('voice').files[0];if(f){$('audio').src=URL.createObjectURL(f);$('brief').value='';$('source').textContent='Awaiting transcript';update()}}
+$('voice').onchange=()=>{const f=$('voice').files[0];if(f){recorded=null;$('audio').src=URL.createObjectURL(f);$('brief').value='';$('source').textContent='Awaiting transcript';update()}}
 async function send(path,body){const r=await fetch(path,{method:'POST',headers:{'X-OMT':'1'},body});if(!r.ok)throw Error(await r.text());return r}
-$('listen').onclick=async()=>{const v=version;$('listen').disabled=true;try{const t=await(await send('/listen',$('voice').files[0]||await(await fetch('note.wav')).blob())).text();if(v===version){$('brief').value=t;$('source').textContent='Deepgram';update()}}catch(e){$('feedback').textContent=e.message}finally{$('listen').disabled=false}}
+$('listen').onclick=async()=>{const v=version;$('listen').disabled=true;try{const t=await(await send('/listen',recorded||$('voice').files[0]||await(await fetch('note.wav')).blob())).text();if(v===version){$('brief').value=t;$('source').textContent='Deepgram';update()}}catch(e){$('feedback').textContent=e.message}finally{$('listen').disabled=false}}
 $('render').onclick=async()=>{clearResult();const v=version;$('render').disabled=true;$('status').textContent='Rendering and checking the output…'
 try{const q=new URLSearchParams(keys.map(k=>[k,$(k).value]))
 syncCC()
@@ -166,7 +174,15 @@ $('think').onclick=async()=>{
  const m=await(await send('/analyse',await sourceVideo())).json()
  if(job!==turn)return
  if(stamp!==version)throw Error('Your settings changed. Please analyse again.')
- const tips=advise($('brief').value,m)
+ const brief=$('brief').value.trim()
+ const auto=!brief||/^(?:please )?(?:review|analyse|analyze|improve) (?:my |the |this )?(?:video|clip|footage)[.!?]*$/i.test(brief)
+ const tips=auto?[]:advise(brief,m)
+ if(auto){
+ const lead=m.quiet>.55?Math.max(.1,m.quiet-.18):m.cut
+ if(lead>.2&&lead<Math.min(m.seconds*.45,7))tips.push({key:'start',value:+lead.toFixed(2),title:'Try a shorter intro',why:(m.quiet>.55?'Opening silence ends at '+m.quiet:'First scene change at '+m.cut)+'s. Check for speech before trimming.'})
+ if(m.luma!=null&&m.luma<90)tips.push({key:'look',value:'bright',title:'Lift brightness',why:'Low average brightness ('+m.luma+'/255). Check highlights.'})
+ if(m.audio)tips.push({key:'cc',value:true,title:'Review subtitles',why:'The clip has audio. If it contains speech, you can generate subtitles with Deepgram.'})
+ }
  $('evidence').textContent=Math.min(10,m.seconds)+'s analysed · '+m.width+' × '+m.height+' · '+(m.audio?'Audio present':'No audio')+'. '+(tips.length?'Choose suggestions to add to your settings.':'No additional suggestions. Review the existing settings.')
  for(const t of tips){
  const label=document.createElement('label'),p=document.createElement('p')
@@ -194,4 +210,64 @@ $('think').onclick=async()=>{
  }
  }catch(e){if(job===turn)$('evidence').textContent=e.message}
 }
+
+$('erase').onclick=()=>{$('brief').value='';$('brief').oninput();$('brief').focus()}
+$('mic').onclick=async()=>{
+ if(recorder?.state==='recording'){recorder.stop();return}
+ let stream
+ try{
+ if(!window.MediaRecorder||!navigator.mediaDevices)throw Error('Recording requires a supported localhost or HTTPS browser.')
+ stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ const pieces=[],r=recorder=new MediaRecorder(stream)
+ const stop=()=>stream.getTracks().forEach(t=>t.stop())
+ r.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)}
+ r.onstop=()=>{
+ stop();$('mic').textContent='Record';$('mic').className='';$('listen').disabled=false;$('voice').disabled=false
+ if(!pieces.length)return
+ recorded=new Blob(pieces,{type:r.mimeType.split(';')[0]})
+ $('audio').src=URL.createObjectURL(recorded);$('source').textContent='Recorded note'
+ $('feedback').textContent='Review your recording. Transcribe replaces the text and proposed edits.'
+ }
+ r.start();$('voice').disabled=true;$('mic').className='live';$('mic').textContent='Stop recording';$('listen').disabled=true
+ $('feedback').textContent='Recording locally · stops after 60 seconds.'
+ setTimeout(()=>{if(r.state==='recording')r.stop()},60000)
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());$('feedback').textContent=e.message}
+}
+$('openFind').onclick=()=>{$('findPanel').showModal();$('query').focus()}
+$('leave').onclick=()=>$('findPanel').close()
+$('pick').addEventListener('change',()=>{$('results').replaceChildren();$('found').textContent='';$('markTime').textContent='Seek to set trim points'})
+$('searchForm').onsubmit=async e=>{
+ e.preventDefault()
+ const file=original,q=$('query').value.trim()
+ $('found').textContent='Sampling frames and comparing visual content…'
+ $('results').replaceChildren();$('findButton').disabled=true
+ try{
+ const r=await fetch('/vision',{method:'POST',headers:{'X-OMT':'1','X-Query':btoa(String.fromCharCode(...new TextEncoder().encode(q)))},body:await sourceVideo()})
+ if(!r.ok)throw Error(await r.text())
+ const data=await r.json()
+ if(original!==file)return
+ $('found').textContent=data.count+' frames sampled · about '+data.step+'s apart. '+(q?'Closest matches may be unrelated. ':'Labels are estimates. ')+'Click to preview before trimming.'
+ for(const item of data.items){
+ const b=document.createElement('button'),im=document.createElement('img'),time=document.createElement('span')
+ im.src='data:image/jpeg;base64,'+item.image;im.alt=item.label
+ time.textContent=clock(item.time)
+ b.append(im,time,item.label)
+ b.onclick=()=>{
+ $('findPanel').close()
+ const seek=()=>{player.pause();player.currentTime=Math.min(player.duration,item.time);$('markTime').textContent='Preview · '+clock(item.time)}
+ if($('rev').classList.contains('active')){player.addEventListener('loadedmetadata',seek,{once:true});show(false)}else seek()
+ }
+ $('results').append(b)
+ }
+ }catch(e){$('found').textContent=e.message}finally{$('findButton').disabled=false}
+}
+function mark(start){
+ if($('rev').classList.contains('active')||!isFinite(player.duration)){$('markTime').textContent='Select Original first';return}
+ const t=player.currentTime,d=player.duration
+ const a=start?t:+$('start').value,b=start?+$('end').value:d-t
+ if(d-a-b<.5){$('markTime').textContent='Keep at least 0.5s';return}
+ clearResult();$(start?'start':'end').value=(start?a:b).toFixed(2);syncCC();sync()
+ $('markTime').textContent=(start?'Start':'End')+' set at '+clock(t)
+}
+$('setIn').onclick=()=>mark(true);$('setOut').onclick=()=>mark(false)
 </script></html>

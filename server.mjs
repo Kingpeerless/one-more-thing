@@ -39,7 +39,7 @@ export const server=http.createServer(async(req,res)=>{
  check(response.ok,'Connector rejected transcription. Check the Sprite grant and Deepgram balance.')
  const transcript=(await response.json()).results.channels[0].alternatives[0].transcript
  check(transcript,'No speech detected.');return res.end(transcript)}
- check(file==='render'||file==='captions'||file==='analyse','Unknown request')
+ check(file==='render'||file==='captions'||file==='analyse'||file==='vision','Unknown request')
  dir=await mkdtemp(tmpdir()+'/omt-')
  const src=dir+'/source',out=dir+'/out.mp4'
  const bytes=Buffer.concat(parts),count=Number(u.searchParams.get('prefix')||0)
@@ -48,6 +48,16 @@ export const server=http.createServer(async(req,res)=>{
  check(Array.isArray(cues)&&cues.length<=400,'Invalid captions.')
  await writeFile(src,bytes.subarray(count))
  const before=await inspect(src),q=Object.fromEntries(u.searchParams)
+ if(file==='vision'){
+ const query=Buffer.from(req.headers['x-query']||'','base64').toString('utf8')
+ check(query.length<=140&&!query.includes('\0'),'Use a short visual description.')
+ try{
+ const {stdout}=await run(process.env.OMT_PYTHON||'./.vision/bin/python',['vision.py',src,String(before.seconds),query.trim()],{timeout:130000,maxBuffer:3000000})
+ const result=JSON.parse(stdout)
+ res.setHeader('Content-Type','application/json')
+ return res.end(JSON.stringify({...result,seconds:before.seconds}))
+ }catch{throw Error('Visual search unavailable. Check the CLIP installation or try a shorter clip. Text editing still works.')}
+ }
  if(file==='analyse'){
  const args=['-hide_banner','-nostdin','-protocol_whitelist','file','-format_whitelist','mov,matroska,webm','-i',src,'-t','10','-vf',"scale=160:90,signalstats,metadata=print:key=lavfi.signalstats.YAVG,select='gt(scene,0.28)',showinfo"]
  if(before.audio)args.push('-af','silencedetect=n=-38dB:d=0.4')

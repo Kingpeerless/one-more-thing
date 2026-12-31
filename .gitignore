@@ -5,3 +5,7 @@ node_modules/
 *.tmp
 demo/still.jpg
 demo/plan.js
+models/
+.vision/
+.tools/
+__pycache__/
