@@ -19,7 +19,7 @@
 <button id=compare>Play the revision →</button></section></main>
 <details open><summary>Try the feedback planner</summary><textarea id=brief rows=2 aria-label="Client feedback" maxlength=600>The intro is dragging. The colours look dull. Can you make it suitable for TikTok and add captions?</textarea>
 <button id=suggest>Suggest edits</button>
-<p id=result aria-live=polite></p></details>
+<p id=result aria-live=polite></p><div id=openingReview hidden style="border:1px solid #d59b59;border-radius:10px;padding:16px;margin:14px 0;background:#292118"><strong>Opening dialogue protected</strong><p id=openingReviewMessage role=status></p><button id=keepOpening>Keep opening (0s trim)</button> <button id=checkOpening>Confirm exact trim after reviewing dialogue</button><p><small>This public planner demonstrates the approval gate; it does not render a new video.</small></p></div></details>
 <footer>The private editor runs on Fly.io Sprites with the Deepgram connector and FFmpeg. This demo uses saved renders, a prepared transcript and measured sample data. The planner runs in your browser. It never uploads your text or changes the videos.</footer>
 <script src=plan.js></script>
 <script>
@@ -33,11 +33,24 @@ function play(rev){
 }
 el('compare').onclick=()=>play(el('revision').getAttribute('aria-pressed')!=='true')
 el('original').onclick=()=>play(false);el('revision').onclick=()=>play(true)
-el('brief').oninput=()=>el('result').textContent=''
+let pendingOpening=null
+el('brief').oninput=()=>{el('result').textContent='';el('openingReview').hidden=true;pendingOpening=null}
+function showOpeningReview(){
+ const p=pendingOpening
+ el('openingReview').hidden=!p
+ if(!p)return
+ el('openingReviewMessage').textContent=p.done==='kept'?'Opening retained: 0s trim. Other edits can proceed.':p.done==='reviewed'?'Exact '+p.cut+'s cut reviewed. The trim is no longer blocked in this plan. Changing the feedback requires a new review.':'BLOCKED: '+p.cut+'s opening trim may remove the protected line. It cannot be approved until you retain the opening or review that exact cut.'
+ el('keepOpening').disabled=p.done==='kept'
+ el('checkOpening').disabled=!!p.done
+}
+el('keepOpening').onclick=()=>{if(pendingOpening){pendingOpening.done='kept';showOpeningReview()}}
+el('checkOpening').onclick=()=>{if(pendingOpening&&!pendingOpening.done){pendingOpening.done='reviewed';showOpeningReview()}}
 el('suggest').onclick=()=>{
- const raw=el('brief').value.trim(), {edits}=plan(raw)
+ const raw=el('brief').value.trim(), {edits,opening}=plan(raw)
  const lines=Object.entries(edits).map(([k,x])=>({start:'Trim start',end:'Trim end',shape:'Frame',look:'Colour',sound:'Audio'})[k]+' · '+x+(['start','end'].includes(k)?' seconds':''))
  for(const t of advise(raw,{"seconds":9,"width":960,"height":540,"audio":true,"cut":2,"quiet":0,"luma":121}))lines.push(t.title+' — '+t.why)
+ pendingOpening=opening?.requested>0?{cut:opening.requested,done:null}:null
+ showOpeningReview()
  el('result').textContent=lines.join('\n\n')||'Describe the changes you want to try.'
 }
 </script></html>

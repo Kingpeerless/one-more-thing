@@ -1,9 +1,25 @@
+// Opening dialogue protection is intentionally conservative: it does not
+// establish speech timing. The editor must retain the opening or review an exact cut.
+function openingProtection(text){
+ return text.split(/[.!?;\n]|\band\b|\bbut\b/i).some(phrase=>{
+  const p=phrase.toLowerCase()
+  const preserve=/\b(?:keep|preserve|protect|retain|leave|save|do not|don't|dont|never|avoid|without|no cutting)\b/.test(p)
+  const opening=/\b(?:opening|intro(?:duction)?|first|initial|beginning)\b/.test(p)
+  const spoken=/\b(?:line|lines|dialogue|speech|sentence|words|spoken|voice|audio|phrase|opening)\b/.test(p)
+  return preserve&&opening&&spoken
+ })
+}
+function openingTrimGate(text,start,reviewedStart=null){
+ const detected=openingProtection(text),cut=Number(start),reviewed=reviewedStart!==null&&Number(reviewedStart)===cut
+ return {protected:detected,pending:detected&&cut>0&&!reviewed,reviewed:detected&&cut>0&&reviewed}
+}
 function plan(text){
  const edits={},blocked=new Set(),notes=[]
+ const protectOpening=openingProtection(text)
  let pop=false
  const words='zero one two three four five six seven eight nine ten'.split(' ')
  text=text.replace(/^(?:hey|hi|hello)[, ]+(?:stephen|steven|bro|chief)\b[,.! ]*/i,'')
- for(const phrase of text.split(/(?<!\d)\.|[!?,;\n]|\band\b|\bthen\b/i)){
+ for(const phrase of text.split(protectOpening?/(?<!\d)\.|[!?,;\n]|\band\b|\bthen\b|\bbut\b/i:/(?<!\d)\.|[!?,;\n]|\band\b|\bthen\b/i)){
  let s=phrase.toLowerCase().trim().replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,x=>words.indexOf(x))
  s=s.replace(/^(?:and )?(?:could you |can you |would you |i need you to |i want you to |please )+/,'').replace(/\s+please$/,'').replace(/tik tok/g,'tiktok')
  if(/^(?:make (?:it|this|the video|the colours|the colors) pop|give it some pop)$/.test(s)){pop=true;continue}
@@ -27,9 +43,15 @@ function plan(text){
  if(blocked.has(key)||key in edits&&edits[key]!==value){delete edits[key];blocked.add(key);notes.push('Conflicting '+key+' instructions');continue}
  edits[key]=value
  }
- return {edits,notes,pop}
+ const result={edits,notes,pop}
+ if(protectOpening){
+  const requested=edits.start??null
+  delete edits.start
+  result.opening={requested,reason:'Opening dialogue is protected. Keep the opening or review the exact trim before approving.'}
+ }
+ return result
 }
-if(typeof module!=='undefined')module.exports=plan
+if(typeof module!=='undefined'){module.exports=plan;module.exports.openingTrimGate=openingTrimGate}
 
 // Small example-based text classifier. Weight rare terms and ignore filler.
 const library={
@@ -93,6 +115,10 @@ function advise(text,media){
  }else add('Review “'+p.slice(0,64)+'”','No reliable automatic edit. Check with the client.')
  }
  for(const n of conflicts)add(n,'Choose a value manually before exporting.')
+ if(explicit.opening){
+  for(const t of tips)if(t.key==='start'){delete t.key;t.why+=' Opening dialogue is protected; this trim needs explicit review.'}
+  add('Opening dialogue protected',explicit.opening.reason+(explicit.opening.requested!=null?' Requested cut: '+explicit.opening.requested+'s.':''))
+ }
  const blocked=new Set(tips.filter(t=>t.key&&(explicit.edits[t.key]!==undefined||conflicts.some(n=>n.includes(t.key))||tips.some(u=>u.key===t.key&&u.value!==t.value))).map(t=>t.key))
  for(const t of tips)if(blocked.has(t.key)){delete t.key;t.why+=' Check the existing setting manually.'}
  return tips

@@ -4,6 +4,7 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
+import plan from './plan.js'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const run=promisify(execFile), dg=process.env.SPRITE_LISTEN_URL
 const types={'index.html':'text/html; charset=utf-8','note.wav':'audio/wav','sample.mp4':'video/mp4','plan.js':'text/javascript'}
@@ -44,7 +45,9 @@ export const server=http.createServer(async(req,res)=>{
  const src=dir+'/source',out=dir+'/out.mp4'
  const bytes=Buffer.concat(parts),count=Number(u.searchParams.get('prefix')||0)
  check(Number.isInteger(count)&&count>=0&&count<=65536&&bytes.length-count<=60000000,'Invalid caption or video size.')
- const cues=count?JSON.parse(bytes.subarray(0,count).toString()):[]
+ const payload=count?JSON.parse(bytes.subarray(0,count).toString()):[]
+ const cues=Array.isArray(payload)?payload:payload.cues
+ if(!Array.isArray(payload))check(typeof payload.feedback==='string'&&payload.feedback.length<=20000,'Invalid review context.')
  check(Array.isArray(cues)&&cues.length<=400,'Invalid captions.')
  await writeFile(src,bytes.subarray(count))
  const before=await inspect(src),q=Object.fromEntries(u.searchParams)
@@ -71,6 +74,10 @@ export const server=http.createServer(async(req,res)=>{
  }
  const start=+q.start,end=+q.end,d=before.seconds-start-end
  check(start>=0&&end>=0&&d>=.5,'Keep at least half a second of footage.')
+ if(file==='render'&&!Array.isArray(payload)){
+  const reviewed=payload.openingReview?.start
+  check(!plan.openingTrimGate(payload.feedback,start,typeof reviewed==='number'?reviewed:null).pending,'Opening dialogue protected. Review the exact opening trim before export.')
+ }
  if(file==='captions'){
  check(before.audio,'This video has no audio track.')
  check(dg,'Deepgram is not connected.')

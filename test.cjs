@@ -4,7 +4,7 @@ assert.deepEqual(plan('Trim the last 1.5 seconds and make it square').edits,{end
 const ui={}
 global.document={getElementById(id){return ui[id]??={classList:{toggle(){}},files:[],play:async()=>{}}}}
 const html=fs.readFileSync('index.html','utf8')
-new Function('plan',html.split('<script>')[1].split('</script>')[0])(plan)
+new Function('plan','openingTrimGate',html.split('<script>')[1].split('</script>')[0])(plan,plan.openingTrimGate)
 assert.equal(ui.start.value,2);assert.equal(ui.shape.value,'vertical');assert.equal(ui.sound.value,'mute');assert.match(ui.question.textContent,/Make it pop/)
 console.log('Planner and initial UI state passed')
 assert.deepEqual(plan('Hey, Steven. Cut the first two seconds. Make it vertical for reals. And one more thing. Mute the audio. Make it pop.'),{edits:{start:2,shape:'vertical',sound:'mute'},notes:[],pop:true})
@@ -15,3 +15,25 @@ const sample={width:960,height:540,audio:true,seconds:9,cut:2,luma:121}
 assert.equal(plan.advise('The intro is dragging',sample)[0].value,2)
 assert.equal(plan.advise('Slow opening',{...sample,cut:0})[0].key,undefined)
 assert.equal(plan.advise('Do not brighten this',sample)[0].key,undefined)
+
+const conflict='Cut the first two seconds but keep the opening line intact. Make it vertical for Reels.'
+const protectedPlan=plan(conflict)
+assert.deepEqual(protectedPlan.edits,{shape:'vertical'})
+assert.equal(protectedPlan.opening.requested,2)
+assert.equal(plan.openingTrimGate(conflict,2).pending,true)
+assert.equal(plan.openingTrimGate(conflict,0).pending,false)
+assert.equal(plan.openingTrimGate(conflict,2,2).reviewed,true)
+assert.equal(plan.openingTrimGate(conflict,2.1,2).pending,true)
+assert.equal(plan.openingTrimGate('Trim the first 2 seconds',2).pending,false)
+assert.equal(plan('Preserve the first sentence. Remove the first 2 seconds.').opening.requested,2)
+assert.equal(plan.advise('The intro is dragging. Keep the opening line intact.',sample).some(x=>x.key==='start'),false)
+// Exercise actual private editor event handlers, not just the parser.
+ui.brief.value=conflict;ui.brief.oninput()
+assert.equal(Number(ui.start.value),2);assert.equal(ui.render.disabled,true)
+ui.confirmOpening.onclick();assert.equal(ui.render.disabled,false)
+ui.start.value='2.5';ui.start.oninput();assert.equal(ui.render.disabled,true)
+ui.keepOpening.onclick();assert.equal(ui.render.disabled,false);assert.equal(Number(ui.start.value),0)
+ui.start.value='1';ui.start.onchange();assert.equal(ui.render.disabled,true)
+ui.confirmOpening.onclick();assert.equal(ui.render.disabled,false)
+ui.brief.value=conflict+' Increase contrast.';ui.brief.oninput();assert.equal(ui.render.disabled,true)
+console.log('Opening protection: parser, suggestions, review, re-trim and reset passed')

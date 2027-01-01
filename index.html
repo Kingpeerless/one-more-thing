@@ -29,7 +29,7 @@ dialog{width:min(575px,94vw);max-height:88dvh;background:#202126;color:#fff;bord
 <label>Frame<select id=shape><option value=keep>Original</option><option value=vertical>9:16 · Centre crop</option><option value=square>1:1 · Centre crop</option><option value=wide>16:9 · Centre crop</option></select></label>
 <label>Audio<select id=sound><option value=keep>Original</option><option value=mute>Mute</option><option value=soft>75% volume</option><option value=half>Half volume</option></select></label></div>
 <label id=choice><span id=question>Colour</span><select id=look><option value=keep>Original</option><option value=bright>Brighten</option><option value=vivid>Richer colours</option><option value=contrast>More contrast</option></select></label>
-<p id=review></p></article><footer><p id=status role=status></p><button id=render>Approve & render MP4 →</button><a id=save hidden download=revision.mp4>Download MP4 ↓</a></footer></aside></main>
+<p id=review></p><div id=openingGate hidden style="border:1px solid #d59b59;border-radius:9px;padding:12px;margin:12px 0;background:#2a231a"><h2>Opening dialogue protected</h2><p id=openingMessage role=status></p><button id=keepOpening type=button>Keep opening (0s trim)</button> <button id=confirmOpening type=button>Confirm exact trim after reviewing dialogue</button></div></article><footer><p id=status role=status></p><button id=render>Approve & render MP4 →</button><a id=save hidden download=revision.mp4>Download MP4 ↓</a></footer></aside></main>
 <dialog id=voiceBox><div class=row><h2>Voice note</h2><button id=doneVoice>Done</button></div><p>Upload a recording or record for up to 60 seconds.</p><div class=row><label class=btn>Upload audio<input hidden type=file id=voice accept="audio/*"></label><button id=mic>Record</button><button id=listen>Transcribe</button></div>
 <audio controls id=audio src=note.wav></audio><p class=hint>Transcribe sends this audio through Deepgram using your credits.</p><p id=voiceMsg role=status></p></dialog><dialog id=findPanel><div class=row><h2>Find a scene</h2><button id=leave>Close</button></div>
 <p>Describe a visual detail or leave blank for a scene overview. CLIP compares centre crops on the Sprite. No external AI call.</p>
@@ -43,17 +43,34 @@ dialog{width:min(575px,94vw);max-height:88dvh;background:#202126;color:#fff;bord
 <script src=plan.js></script><script>
 const $=id=>document.getElementById(id),keys=['start','end','shape','sound','look']
 let recorded=null,recorder=null
-let original='sample.mp4',revision,version=0
+let original='sample.mp4',revision,version=0,openingApproval=null,rendering=false
 function show(r){$('player').src=r?revision:original;$('orig').classList.toggle('active',!r);$('rev').classList.toggle('active',r)}
 function clearResult(){version++;if(revision){URL.revokeObjectURL(revision);revision=null;show(false)}$('rev').disabled=true;$('save').hidden=true;$('receipt').textContent=$('status').textContent=''}
-function update(){clearResult();const {edits,notes,pop}=plan($('brief').value)
-for(const k of keys)$(k).value=edits[k]??(['start','end'].includes(k)?0:'keep')
+function openingSignature(){return JSON.stringify([original,$('brief').value,+$('start').value])}
+function openingState(){
+ const sig=openingSignature()
+ if(openingApproval!==sig)openingApproval=null
+ return openingTrimGate($('brief').value,$('start').value,openingApproval===sig?+$('start').value:null)
+}
+function refreshOpening(){
+ const gate=openingState()
+ $('openingGate').hidden=!gate.protected
+ $('openingMessage').textContent=gate.pending?'The '+Number($('start').value).toFixed(2)+'s opening cut could remove the protected line. Export is blocked until you keep the opening or confirm this exact cut after checking the original.':gate.reviewed?'Exact cut reviewed by editor. Changing the brief, source or opening cut requires a new review.':'Opening retained (0s cut).'
+ $('confirmOpening').disabled=!gate.pending
+ $('keepOpening').disabled=Number($('start').value)===0
+ $('render').disabled=rendering||gate.pending
+ return gate
+}
+function update(){clearResult();openingApproval=null;const {edits,notes,pop,opening}=plan($('brief').value)
+for(const k of keys)$(k).value=(k==='start'?opening?.requested:undefined)??edits[k]??(['start','end'].includes(k)?0:'keep')
 $('question').textContent=pop?'“Make it pop” — how?':'Colour'
 $('choice').className=pop?'ask':''
 $('review').textContent=notes.length?'Needs review · '+notes.join(' / '):''
-$('feedback').textContent=Object.keys(edits).length+' edits detected'}
+$('feedback').textContent=Object.keys(edits).length+' edits detected';refreshOpening()}
 $('brief').oninput=()=>{$('source').textContent='Edited transcript';update()}
-keys.forEach(k=>$(k).onchange=clearResult)
+keys.forEach(k=>{$(k).onchange=()=>{clearResult();refreshOpening()};$(k).oninput=()=>{clearResult();refreshOpening()}})
+$('keepOpening').onclick=()=>{clearResult();openingApproval=null;$('start').value=0;refreshOpening();if(typeof syncCC==='function')syncCC();if(typeof sync==='function')sync()}
+$('confirmOpening').onclick=()=>{if(openingState().pending){openingApproval=openingSignature();refreshOpening()}}
 $('player').onloadedmetadata=()=>{const p=$('player');$('meta').textContent=p.videoWidth+' × '+p.videoHeight+' • '+p.duration.toFixed(1)+'s'}
 $('orig').onclick=()=>show(false);$('rev').onclick=()=>show(true)
 $('reset').onclick=()=>location.reload()
@@ -61,18 +78,20 @@ $('pick').onchange=()=>{const f=$('pick').files[0];if(!f)return;clearResult();or
 $('voice').onchange=()=>{const f=$('voice').files[0];if(f){recorded=null;$('audio').src=URL.createObjectURL(f);$('brief').value='';$('source').textContent='Awaiting transcript';update()}}
 async function send(path,body){const r=await fetch(path,{method:'POST',headers:{'X-OMT':'1'},body});if(!r.ok)throw Error(await r.text());return r}
 $('listen').onclick=async()=>{const v=version;$('listen').disabled=true;try{const t=await(await send('/listen',recorded||$('voice').files[0]||await(await fetch('note.wav')).blob())).text();if(v===version){$('voiceBox').close();$('brief').value=t;$('source').textContent='Deepgram';update()}}catch(e){$('feedback').textContent=e.message}finally{$('listen').disabled=false}}
-$('render').onclick=async()=>{clearResult();const v=version;$('render').disabled=true;$('status').textContent='Rendering and checking the output…'
+$('render').onclick=async()=>{if(refreshOpening().pending){$('status').textContent='Resolve the protected opening cut before exporting.';return}clearResult();const v=version;rendering=true;refreshOpening();$('status').textContent='Rendering and checking the output…'
 try{const q=new URLSearchParams(keys.map(k=>[k,$(k).value]))
 syncCC()
-const prefix=new Blob([JSON.stringify($('burn').checked?validCC():[])])
+const reviewed=openingState().reviewed
+ const prefix=new Blob([JSON.stringify({cues:$('burn').checked?validCC():[],feedback:$('brief').value,openingReview:reviewed?{start:+$('start').value}:null})])
 q.set('prefix',prefix.size)
-const r=await send('/render?'+q,new Blob([prefix,await sourceVideo()])),blob=await r.blob()
+const src=await sourceVideo();if(v!==version)return
+ const r=await send('/render?'+q,new Blob([prefix,src])),blob=await r.blob()
 if(v!==version)return
 revision=URL.createObjectURL(blob);$('save').href=revision;$('save').hidden=$('rev').disabled=false;show(true)
 const {before:b,after:a}=JSON.parse(r.headers.get('X-Receipt'))
 $('receipt').textContent='✓ Output checked · '+b.seconds.toFixed(1)+' → '+a.seconds.toFixed(1)+'s · '+a.width+' × '+a.height+' · '+(a.audio?'Audio present':'No audio track')
 $('status').textContent='Revision ready. Compare both versions before delivery.';$('player').play().catch(()=>{})
-}catch(e){$('status').textContent=e.message}finally{$('render').disabled=false}}
+}catch(e){$('status').textContent=e.message}finally{rendering=false;refreshOpening()}}
 $('brief').value='Cut the first two seconds. Make it vertical for Reels. Mute the audio. Make it pop.'
 show(false);update()
 
@@ -195,7 +214,7 @@ $('think').onclick=async()=>{
  if(edits.length){
  clearResult()
  for(const t of edits)$(t.key).value=t.value
- syncCC();sync()
+ syncCC();sync();refreshOpening()
  $('feedback').textContent='Applied '+edits.map(t=>t.title).join(' · ')+'. Review before export.'
  $('review').textContent='Check all remaining requests against the transcript.'
  }
@@ -260,7 +279,7 @@ function mark(start){
  const t=player.currentTime,d=player.duration
  const a=start?t:+$('start').value,b=start?+$('end').value:d-t
  if(d-a-b<.5){$('markTime').textContent='Keep at least 0.5s';return}
- clearResult();$(start?'start':'end').value=(start?a:b).toFixed(2);syncCC();sync()
+ clearResult();$(start?'start':'end').value=(start?a:b).toFixed(2);syncCC();sync();refreshOpening()
  $('markTime').textContent=(start?'Start':'End')+' set at '+clock(t)
 }
 $('setIn').onclick=()=>mark(true);$('setOut').onclick=()=>mark(false)
@@ -326,7 +345,7 @@ function drag(e){
  const value=Math.max(0,Math.min(left?time:d-time,d-.5-Number($(left?'end':'start').value)))
  $(left?'start':'end').value=value.toFixed(2)
  player.currentTime=left?value:Math.max(0,d-value-.04)
- sync()
+ sync();refreshOpening()
 }
 track.onpointerdown=e=>{
  if(e.button!==0)return

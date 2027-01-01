@@ -36,6 +36,10 @@ Open http://127.0.0.1:8080 and try the prepared transcript or your own text. The
 - FFmpeg extracts retained audio for captions. Review words, save an SRT file or burn subtitles into the video even on a muted export.
 - The server checks output duration, requested dimensions and audio track presence with FFprobe. It deletes temporary processing files after requests. Visual quality and caption accuracy need human review.
 
+### Protected opening dialogue
+
+If feedback requests both an opening trim and retention of the opening line, the planner marks the requested trim as blocked. In the private editor, export stays disabled until the editor retains the opening (0 seconds) or confirms the exact trim after reviewing the original dialogue. Changing the source, feedback or opening trim invalidates that review. The render endpoint also rejects conflicting feedback without a matching exact-trim review. This is a human review requirement, not automatic speech-timing verification. The public demo simulates this gate without rendering new footage.
+
 ## Limits
 
 Private single-user prototype for trusted files. Keep the backend private. It has no public authentication or billing controls. Video inputs are MP4 or WebM up to 60 MB, 90 seconds and 9 megapixels. Voice notes are limited to 15 MB. The Sun Drop fixture used by the pinned sample script and the ORVA public demo are original motion graphics with a synthetic voice note.
