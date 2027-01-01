@@ -2,13 +2,13 @@
 
 A personal video revision agent for freelance editors. Give it a rough cut and a client voice note. It proposes specific changes, flags uncertain requests, and exports a new MP4 only after you approve the settings.
 
-**[Try the public demo](https://one-more-thing-studio.placidbluebell1024.chatgpt.site)** · Fly.io Hack-mas 2026
+**[Try the public demo](https://one-more-thing-16u.pages.dev/)** · Fly.io Hack-mas 2026
 
 ## Try a revision
 
 Play the sample note. The client wants the first two seconds removed, a vertical crop and no sound. “Make it pop” stays open for clarification. The original is 9 seconds at 960 × 540. The verified export is 7 seconds at 540 × 960 with no audio track.
 
-The public demo compares saved renders and runs the planner locally against measured sample data. It does not expose the private editor or consume transcription credits.
+The Cloudflare Pages public demo compares the original ORVA watch sample with its verified revision, includes a 24-second walkthrough, and runs the planner locally against measured sample data. It does not expose the private editor or consume transcription credits.
 
 ## Run locally
 
@@ -38,7 +38,7 @@ Open http://127.0.0.1:8080 and try the prepared transcript or your own text. The
 
 ## Limits
 
-Private single-user prototype for trusted files. Keep the backend private. It has no public authentication or billing controls. Video inputs are MP4 or WebM up to 60 MB, 90 seconds and 9 megapixels. Voice notes are limited to 15 MB. The Sun Drop sample is original motion graphics with a synthetic voice note.
+Private single-user prototype for trusted files. Keep the backend private. It has no public authentication or billing controls. Video inputs are MP4 or WebM up to 60 MB, 90 seconds and 9 megapixels. Voice notes are limited to 15 MB. The Sun Drop fixture used by the pinned sample script and the ORVA public demo are original motion graphics with a synthetic voice note.
 
 To serve the static demo locally after running the sample script, use `python3 -m http.server 8090 --bind 127.0.0.1 --directory demo`.
 
